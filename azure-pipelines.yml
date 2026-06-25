@@ -1,0 +1,29 @@
+# azure-pipelines.yml
+# Pipeline to deploy VM using ARM YAML template
+
+trigger:
+- main   # or your branch name
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  resourceGroupName: 'ANCXA_TEST_RSG'
+  location: 'South India'
+  templateFile: 'azure-vm-deployment.yaml'
+  vmAdminPassword: '$(vmAdminPassword)'   # stored securely in pipeline variables
+
+steps:
+- task: AzureResourceManagerTemplateDeployment@3
+  inputs:
+    deploymentScope: 'Resource Group'
+    azureResourceManagerConnection: 'MyServiceConnection'   # configure in DevOps project
+    subscriptionId: '18672625-eb42-4272-b5ff-b5eaff841a3a'
+    action: 'Create Or Update Resource Group'
+    resourceGroupName: '$(resourceGroupName)'
+    location: '$(location)'
+    templateLocation: 'Linked artifact'
+    csmFile: '$(System.DefaultWorkingDirectory)/$(templateFile)'
+    overrideParameters: |
+      -adminPassword $(vmAdminPassword)
+    deploymentMode: 'Incremental'

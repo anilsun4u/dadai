@@ -1,0 +1,78 @@
+# azure-vm-deployment.yaml
+# ARM template in YAML format to provision a VM
+
+$schema: https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#
+contentVersion: 1.0.0.0
+parameters:
+  vmName:
+    type: string
+    defaultValue: myVM
+  adminUsername:
+    type: string
+    defaultValue: azureuser
+  adminPassword:
+    type: secureString
+  location:
+    type: string
+    defaultValue: eastus
+  vmSize:
+    type: string
+    defaultValue: Standard_DS1_v2
+
+resources:
+  - type: Microsoft.Network/virtualNetworks
+    apiVersion: 2020-06-01
+    name: myVnet
+    location: "[parameters('location')]"
+    properties:
+      addressSpace:
+        addressPrefixes:
+          - 10.0.0.0/16
+      subnets:
+        - name: mySubnet
+          properties:
+            addressPrefix: 10.0.0.0/24
+
+  - type: Microsoft.Network/networkInterfaces
+    apiVersion: 2020-06-01
+    name: myNic
+    location: "[parameters('location')]"
+    properties:
+      ipConfigurations:
+        - name: ipconfig1
+          properties:
+            subnet:
+              id: "[resourceId('Microsoft.Network/virtualNetworks/subnets','myVnet','mySubnet')]"
+            privateIPAllocationMethod: Dynamic
+            publicIPAddress:
+              id: "[resourceId('Microsoft.Network/publicIPAddresses','myPublicIP')]"
+
+  - type: Microsoft.Network/publicIPAddresses
+    apiVersion: 2020-06-01
+    name: myPublicIP
+    location: "[parameters('location')]"
+    properties:
+      publicIPAllocationMethod: Dynamic
+
+  - type: Microsoft.Compute/virtualMachines
+    apiVersion: 2021-07-01
+    name: "[parameters('vmName')]"
+    location: "[parameters('location')]"
+    properties:
+      hardwareProfile:
+        vmSize: "[parameters('vmSize')]"
+      osProfile:
+        computerName: "[parameters('vmName')]"
+        adminUsername: "[parameters('adminUsername')]"
+        adminPassword: "[parameters('adminPassword')]"
+      storageProfile:
+        imageReference:
+          publisher: Canonical
+          offer: UbuntuServer
+          sku: 20.04-LTS
+          version: latest
+        osDisk:
+          createOption: FromImage
+      networkProfile:
+        networkInterfaces:
+          - id: "[resourceId('Microsoft.Network/networkInterfaces','myNic')]"
